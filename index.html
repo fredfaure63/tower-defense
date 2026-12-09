@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <title>Tower Defense - Itération 4</title>
+  <title>Tower Defense - Itération 5</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -17,21 +17,38 @@
   <div id="shop">
     <button id="btn-cannon" class="tower-btn selected" data-tower="cannon">🏹 Tour d'archers — 30💰 (<span id="count-cannon">0/6</span>) <kbd>1</kbd></button>
     <button id="btn-zone" class="tower-btn" data-tower="zone">💜 Cristal arcanique — 60💰 (<span id="count-zone">0/6</span>) <kbd>2</kbd></button>
+    <button id="btn-soldier" class="tower-btn" data-tower="soldier">🛡️ Tour à soldats — 70💰 (<span id="count-soldier">0/4</span>) <kbd>3</kbd></button>
     <button id="btn-speed" class="tower-btn">⏩ Vitesse x1</button>
   </div>
   <canvas id="game" width="800" height="600"></canvas>
   <p class="help">
-    Touche <kbd>1</kbd>/<kbd>2</kbd> (ou boutons) pour choisir la tour, puis clique sur l'herbe pour la poser.
-    ⚔️ <strong>Les monstres attaquent les tours en passant</strong> : une tour détruite doit être reconstruite !
-    Au <strong>niveau 2</strong>, clique sur une tour pour l'améliorer (40💰, une seule fois, anneau doré).
-    Le bouton <strong>⏩ Vitesse</strong> accélère le jeu (x1 → x2 → x3).
+    Touche <kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> (ou boutons) pour choisir la tour, puis clique sur l'herbe pour la poser.
+    ⚔️ Les monstres attaquent les tours <em>et les soldats</em> en passant. 🛡️ La tour à soldats invoque un soldat toutes les 10s
+    (2 si améliorée) qui défend à courte portée. 💀 Le mort-vivant ressuscite une fois ! Au niveau 3, 20-40% du chemin est bloqué.
+    Au niveaux 2-3, clique sur une tour pour l'améliorer (40💰, une fois). ⏩ Vitesse x1/x2/x3.
   </p>
 
   <div id="menu">
     <div class="menu-box">
       <h2>🏰 Choisis ton niveau</h2>
-      <button id="btn-level1" class="level-btn">🌿 Niveau 1 — le classique</button>
-      <button id="btn-level2" class="level-btn">🗺️ Niveau 2 — nouveau tracé, 7 vagues<small>✨ tours améliorables (1 fois, 40💰)</small></button>
+      <button id="btn-level1" class="level-btn">🌿 Niveau 1 — le classique (5 vagues)</button>
+      <button id="btn-level2" class="level-btn">🗺️ Niveau 2 — spirale, 7 vagues<small>✨ tours améliorables (1 fois, 40💰)</small></button>
+      <button id="btn-level3" class="level-btn">⚔️ Niveau 3 — escalier, 7 vagues, chemin partiellement bloqué<small>✨ améliorations + tour à soldats + mort-vivants</small></button>
+      <div id="menu-scores">
+        <h3>🏆 Top 10 (cet appareil)</h3>
+        <ol id="score-list"></ol>
+      </div>
+    </div>
+  </div>
+
+  <div id="endmenu">
+    <div class="menu-box">
+      <h2 id="end-result"></h2>
+      <p>Score : <strong id="end-score"></strong> pts</p>
+      <input id="player-name" placeholder="Ton nom" maxlength="20">
+      <button id="btn-save-score" class="level-btn">💾 Enregistrer dans le top 10</button>
+      <ol id="end-score-list"></ol>
+      <p><small>Recharge la page pour retourner au menu.</small></p>
     </div>
   </div>
 

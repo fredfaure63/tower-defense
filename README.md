@@ -20,11 +20,15 @@ Thème **médiéval-fantastique** 🏰 : défends le royaume contre gobelins, ch
 - **Choisis un niveau** dans le menu de départ :
   - 🌿 **Niveau 1** : le tracé classique, 5 vagues
   - 🗺️ **Niveau 2** : tracé en spirale, **7 vagues** + **tours améliorables** (cliquer sur une tour posée, 40💰, une seule fois, anneau doré)
+  - ⚔️ **Niveau 3** : tracé en escalier, **7 vagues**, **20-40% du chemin bloqué aléatoirement** (construction interdite à côté), améliorations autorisées
+- 🏆 **Top 10 des scores** sauvegardé dans le navigateur (localStorage) avec ton nom, affiché dans le menu
 - **Touche 1 ou 2** (ou les boutons) : choisir la tour, puis **cliquer sur l'herbe** pour la poser.
 - 🏹 **Tour d'archers (30💰)** : tire des flèches sur le monstre le plus avancé à portée.
 - 💜 **Cristal arcanique (60💰)** : zone d'effet infligeant des **dégâts dans le temps** à tous les monstres à l'intérieur.
 - ⏩ **Bouton Vitesse** : accélère le jeu (x1 → x2 → x3), sur tous les niveaux.
+- 🛡️ **Tour à soldats (70💰)** : invoque un soldat toutes les 10s sur le chemin (1 soldat, 2 si améliorée) ; les soldats se postent à côté de la tour et tirent à courte portée. Les monstres attaquent la tour **ou** les soldats.
 - ⚔️ **Les monstres attaquent les tours en passant** : les tours ont des PV (barre au-dessus) et sont **détruites** à 0 PV — il faut alors les reconstruire.
+- 💀 **Mort-vivant** (niveau 3) : il faut le tuer **2 fois** (il ressuscite avec tous ses PV).
 - Les monstres suivent le chemin de terre. S'ils atteignent la fin, tu perds 1 ❤️ (20 au départ).
 - Tuer un monstre rapporte de l'or. Termine une vague pour recevoir un bonus d'or.
 - **Limite : 6 tours maximum par type** par partie (compteur affiché sur chaque bouton).
@@ -69,5 +73,5 @@ git diff                      # voir les changements non commités
 - [x] **Itération 2** : 5 vagues, 3 types d'ennemis, tour "zone" à dégâts dans le temps
 - [x] **Itération 3** : 2 niveaux (cartes différentes), améliorations de tours au niveau 2 (1 fois max)
 - [x] **Itération 4** : vitesse x1/x2/x3, tours destructibles (attaquées par les monstres), thème médiéval-fantastique
-- [ ] Itération 5 : vente des tours, nouveaux types de monstres/tours, sons
-- [ ] Itération 6 : sauvegarde du meilleur score (localStorage)
+- [x] **Itération 5** : top 10 des scores en localStorage (nom du joueur), niveau 3 (chemin bloqué à 20-40%), tour à soldats, mort-vivant (ressuscite 1 fois)
+- [ ] Itération 6 : vente des tours, sons, plus de monstres

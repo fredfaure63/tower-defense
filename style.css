@@ -80,8 +80,9 @@ canvas {
   text-align: center;
 }
 
-/* --- Menu de sélection du niveau --- */
-#menu {
+/* --- Menus (sélection du niveau / fin de partie) --- */
+#menu,
+#endmenu {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.75);
@@ -89,6 +90,10 @@ canvas {
   align-items: center;
   justify-content: center;
   z-index: 10;
+}
+
+#endmenu {
+  display: none;
 }
 
 .menu-box {
@@ -125,4 +130,35 @@ canvas {
   display: block;
   color: #ffd24a;
   margin-top: 4px;
+}
+
+#menu-scores {
+  margin-top: 8px;
+  border-top: 1px solid #4a6b4a;
+  padding-top: 8px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+#menu-scores h3 {
+  margin: 4px 0;
+  font-size: 16px;
+}
+
+#score-list,
+#end-score-list {
+  margin: 0;
+  padding-left: 24px;
+  font-size: 14px;
+  text-align: left;
+}
+
+#player-name {
+  font-size: 16px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 2px solid #4a6b4a;
+  background: #1a261a;
+  color: #eee;
+  text-align: center;
 }

@@ -1,9 +1,9 @@
 // ============================================================
-// Tower Defense — Itération 4
-//  - Vitesse de jeu réglable (x1 / x2 / x3), tous niveaux
-//  - Les monstres attaquent les tours en passant : tours destructibles
-//  - Thème médiéval-fantastique : gobelins, chauves-souris, golems
-//    vs tour d'archers et cristal arcanique
+// Tower Defense — Itération 5
+//  - Top 10 des scores en localStorage (persiste), nom du joueur
+//  - Niveau 3 : nouveau tracé, 20-40% du chemin bloqué aléatoirement
+//  - Nouvelle tour "à soldats" (1 soldat/10s, 2 si améliorée)
+//  - Nouveau monstre : le mort-vivant (ressuscite 1 fois)
 // ============================================================
 
 const canvas = document.getElementById('game');
@@ -13,10 +13,15 @@ const CELL = 40;                    // taille d'une case en pixels
 const COLS = canvas.width / CELL;   // 20
 const ROWS = canvas.height / CELL;  // 15
 
-// Portée à laquelle un monstre peut attaquer une tour (en px, centre à centre)
+// Portée à laquelle un monstre peut attaquer une tour/un soldat (px, centre à centre)
 const TOWER_ATTACK_RANGE = 45;
 
-// --- Niveaux : chaque niveau a son propre chemin et ses vagues ---
+const SOLDIER_INTERVAL = 10;        // un soldat toutes les 10s par tour à soldats
+const SOLDIER_HP = 60;
+const SOLDIER_RANGE = 35;           // portée très faible
+const SOLDIER_DAMAGE = 8;
+
+// --- Niveaux ---
 const LEVELS = [
   {
     name: 'Niveau 1',
@@ -38,7 +43,6 @@ const LEVELS = [
       { x: -1, y: 12 }, { x: 18, y: 12 }, { x: 18, y: 4 }, { x: 8, y: 4 },
       { x: 8, y: 9 }, { x: 3, y: 9 }, { x: 3, y: 1 }, { x: 19, y: 1 },
     ],
-    // 7 vagues au niveau 2 : les 5 classiques + 2 vagues finales plus corsées
     waves: [
       [{ type: 'normal', count: 8 }],
       [{ type: 'normal', count: 10 }, { type: 'fast', count: 4 }],
@@ -47,6 +51,24 @@ const LEVELS = [
       [{ type: 'tank', count: 8 }, { type: 'fast', count: 10 }, { type: 'normal', count: 10 }],
       [{ type: 'tank', count: 10 }, { type: 'fast', count: 10 }, { type: 'normal', count: 10 }],
       [{ type: 'tank', count: 12 }, { type: 'fast', count: 12 }, { type: 'normal', count: 15 }],
+    ],
+  },
+  {
+    name: 'Niveau 3',
+    path: [
+      { x: -1, y: 3 }, { x: 5, y: 3 }, { x: 5, y: 8 }, { x: 12, y: 8 },
+      { x: 12, y: 3 }, { x: 18, y: 3 }, { x: 18, y: 11 }, { x: 1, y: 11 },
+      { x: 1, y: 14 }, { x: 19, y: 14 },
+    ],
+    blockedRatio: [0.2, 0.4], // 20 à 40% du chemin bloqué aléatoirement
+    waves: [
+      [{ type: 'normal', count: 8 }],
+      [{ type: 'normal', count: 8 }, { type: 'fast', count: 4 }],
+      [{ type: 'undead', count: 6 }, { type: 'normal', count: 8 }],
+      [{ type: 'tank', count: 6 }, { type: 'normal', count: 6 }],
+      [{ type: 'undead', count: 8 }, { type: 'fast', count: 6 }, { type: 'normal', count: 8 }],
+      [{ type: 'tank', count: 8 }, { type: 'undead', count: 8 }],
+      [{ type: 'tank', count: 10 }, { type: 'undead', count: 10 }, { type: 'fast', count: 10 }, { type: 'normal', count: 10 }],
     ],
   },
 ];
@@ -59,8 +81,9 @@ function currentWaves() {
 
 let pathCells = new Set();
 let waypoints = [];
+let blockedCells = new Set();       // cases du chemin bloquées (niveau 3)
+let blockedBuildCells = new Set();  // cases où la construction est interdite (niveau 3)
 
-// Recalcule les cases du chemin et les points en pixels pour un niveau
 function computePath(path) {
   pathCells = new Set();
   for (let i = 0; i < path.length - 1; i++) {
@@ -76,20 +99,64 @@ function computePath(path) {
   waypoints = path.map(p => ({ x: p.x * CELL + CELL / 2, y: p.y * CELL + CELL / 2 }));
 }
 
+// Bloque aléatoirement entre 20% et 40% du chemin (niveau 3 uniquement)
+function computeBlocked() {
+  blockedCells = new Set();
+  blockedBuildCells = new Set();
+  const lvl = LEVELS[state.level - 1];
+  if (!lvl || !lvl.blockedRatio) return;
+  const cells = [...pathCells];
+  const [min, max] = lvl.blockedRatio;
+  const ratio = min + Math.random() * (max - min);
+  const count = Math.max(1, Math.round(cells.length * ratio));
+  while (blockedCells.size < count) {
+    blockedCells.add(cells[Math.floor(Math.random() * cells.length)]);
+  }
+  // Construction interdite sur le tronçon bloqué et autour (8 voisins)
+  for (const key of blockedCells) {
+    const [x, y] = key.split(',').map(Number);
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        blockedBuildCells.add((x + dx) + ',' + (y + dy));
+      }
+    }
+  }
+}
+
+// Point du chemin le plus proche d'une position (pour l'apparition des soldats)
+function nearestPointOnPath(px, py) {
+  let best = waypoints[0];
+  let bestDist = Infinity;
+  for (let i = 0; i < waypoints.length - 1; i++) {
+    const a = waypoints[i];
+    const b = waypoints[i + 1];
+    const abx = b.x - a.x;
+    const aby = b.y - a.y;
+    const t = Math.max(0, Math.min(1, ((px - a.x) * abx + (py - a.y) * aby) / (abx * abx + aby * aby)));
+    const cx = a.x + abx * t;
+    const cy = a.y + aby * t;
+    const d = Math.hypot(px - cx, py - cy);
+    if (d < bestDist) { bestDist = d; best = { x: cx, y: cy }; }
+  }
+  return best;
+}
+
 // --- Monstres (ennemis) ---
 const ENEMY_TYPES = {
   normal: { name: 'Gobelin',       hp: 40,  speed: 55,  reward: 20, radius: 10, color: '#27ae60', attack: 4  },
   fast:   { name: 'Chauve-souris', hp: 30,  speed: 100, reward: 12, radius: 8,  color: '#e67e22', attack: 3  },
   tank:   { name: 'Golem',         hp: 204, speed: 28,  reward: 30, radius: 13, color: '#7f8c8d', attack: 12 },
+  undead: { name: 'Mort-vivant',   hp: 60,  speed: 40,  reward: 35, radius: 11, color: '#6c3483', attack: 6  }, // ressuscite 1 fois
 };
 
 // --- Tours ---
 const TOWER_TYPES = {
-  cannon: { name: "Tour d'archers",   cost: 30, range: 110, damage: 12, fireRate: 0.6, color: '#5d6d7e', core: '#aab7b8', max: 6, hp: 100 },
-  zone:   { name: 'Cristal arcanique', cost: 60, radius: 75, dps: 9, color: '#8e44ad', core: '#d2b4de', max: 6, hp: 100 },
+  cannon:  { name: "Tour d'archers",    cost: 30, range: 110, damage: 12, fireRate: 0.6, color: '#5d6d7e', core: '#aab7b8', max: 6, hp: 100 },
+  zone:    { name: 'Cristal arcanique', cost: 60, radius: 75, dps: 9, color: '#8e44ad', core: '#d2b4de', max: 6, hp: 100 },
+  soldier: { name: 'Tour à soldats',    cost: 70, color: '#8e5a2b', core: '#d7b899', max: 4, hp: 120 },
 };
 
-const UPGRADE_COST = 40; // coût d'une amélioration (niveau 2 uniquement)
+const UPGRADE_COST = 40; // coût d'une amélioration (niveaux 2 et 3)
 
 const SPAWN_INTERVAL = 0.9;
 const WAVE_DELAY = 4;
@@ -102,7 +169,7 @@ const state = {
   gold: 100,
   lives: 20,
   wave: 1,
-  speed: 1,             // vitesse du jeu : x1, x2 ou x3
+  speed: 1,
   towers: [],
   enemies: [],
   projectiles: [],
@@ -113,7 +180,48 @@ const state = {
   selectedTower: 'cannon',
   gameOver: false,
   victory: false,
+  endShown: false,
 };
+
+// --- Scores (localStorage : persistent entre les sessions) ---
+function loadScores() {
+  try { return JSON.parse(localStorage.getItem('td_scores')) || []; } catch (e) { return []; }
+}
+function loadPlayerName() {
+  try { return localStorage.getItem('td_player_name') || ''; } catch (e) { return ''; }
+}
+function saveScore(name, score, victory) {
+  const scores = loadScores();
+  scores.push({ name, score, level: state.level, victory, date: new Date().toISOString() });
+  scores.sort((a, b) => b.score - a.score);
+  try {
+    localStorage.setItem('td_scores', JSON.stringify(scores.slice(0, 10))); // top 10
+    localStorage.setItem('td_player_name', name); // nom associé à l'appareil
+  } catch (e) { /* stockage indisponible : on ignore */ }
+}
+function computeScore() {
+  const cleared = state.victory ? currentWaves().length : state.wave - 1;
+  return cleared * 150 + state.lives * 100 + state.gold + (state.victory ? 500 : 0);
+}
+function renderScores() {
+  const scores = loadScores();
+  for (const listId of ['score-list', 'end-score-list']) {
+    const ol = document.getElementById(listId);
+    if (!ol) continue;
+    ol.innerHTML = '';
+    if (scores.length === 0) {
+      const li = document.createElement('li');
+      li.textContent = 'Aucun score pour le moment';
+      ol.appendChild(li);
+      continue;
+    }
+    scores.forEach((s) => {
+      const li = document.createElement('li');
+      li.textContent = `${s.name} — ${s.score} pts (niveau ${s.level}${s.victory ? ' 🏆' : ''})`;
+      ol.appendChild(li);
+    });
+  }
+}
 
 function loadLevel(n) {
   computePath(LEVELS[n - 1].path);
@@ -132,15 +240,37 @@ function loadLevel(n) {
   state.waveActive = false;
   state.gameOver = false;
   state.victory = false;
+  state.endShown = false;
+  computeBlocked();
   document.getElementById('level').textContent = LEVELS[n - 1].name;
   document.getElementById('btn-speed').textContent = '⏩ Vitesse x1';
   document.getElementById('menu').style.display = 'none';
+  document.getElementById('endmenu').style.display = 'none';
 }
 
 // --- Menu de sélection du niveau ---
 document.getElementById('btn-level1').addEventListener('click', () => loadLevel(1));
 document.getElementById('btn-level2').addEventListener('click', () => loadLevel(2));
+document.getElementById('btn-level3').addEventListener('click', () => loadLevel(3));
 computePath(LEVELS[0].path); // affiche le chemin du niveau 1 derrière le menu
+renderScores();
+
+// --- Écran de fin + enregistrement du score ---
+function showEndScreen() {
+  if (state.endShown) return;
+  state.endShown = true;
+  document.getElementById('end-result').textContent = state.victory ? '🏆 VICTOIRE !' : '💀 GAME OVER';
+  document.getElementById('end-score').textContent = computeScore();
+  document.getElementById('player-name').value = loadPlayerName();
+  document.getElementById('btn-save-score').textContent = '💾 Enregistrer dans le top 10';
+  document.getElementById('endmenu').style.display = 'flex';
+}
+document.getElementById('btn-save-score').addEventListener('click', () => {
+  const name = document.getElementById('player-name').value.trim() || 'Anonyme';
+  saveScore(name, computeScore(), state.victory);
+  renderScores();
+  document.getElementById('btn-save-score').textContent = '✅ Score enregistré !';
+});
 
 function startWave(n) {
   state.spawnQueue = [];
@@ -157,6 +287,7 @@ function spawnEnemy(type) {
     x: waypoints[0].x, y: waypoints[0].y, wpIndex: 1,
     type, hp: t.hp, maxHp: t.hp, speed: t.speed,
     reward: t.reward, radius: t.radius, color: t.color, attack: t.attack,
+    revived: false,
   });
 }
 
@@ -166,10 +297,20 @@ function removeEnemy(e) {
   state.gold += e.reward;
 }
 
+// Inflige des dégâts ; le mort-vivant ressuscite une fois avant de mourir
+function damageEnemy(e, amount) {
+  e.hp -= amount;
+  if (e.hp <= 0) {
+    if (e.revived || e.type !== 'undead') removeEnemy(e);
+    else { e.revived = true; e.hp = e.maxHp; } // première mort : il ressuscite
+  }
+}
+
 function placeTower(col, row) {
   const type = TOWER_TYPES[state.selectedTower];
   const key = col + ',' + row;
   if (pathCells.has(key)) return;
+  if (blockedBuildCells.has(key)) return; // tronçon bloqué (niveau 3)
   if (state.towers.some(t => t.col === col && t.row === row)) return;
   if (state.gold < type.cost) return;
   // Limite : maximum `type.max` tours de ce type par partie
@@ -185,22 +326,25 @@ function placeTower(col, row) {
     level: 1,
     hp: type.hp,
     maxHp: type.hp,
+    soldiers: [],
+    soldierTimer: SOLDIER_INTERVAL,
+    soldierDamage: SOLDIER_DAMAGE,
   };
   // Les stats effectives sont copiées sur la tour (elles pourront être améliorées)
   if (tower.type === 'cannon') {
     tower.range = type.range;
     tower.damage = type.damage;
     tower.fireRate = type.fireRate;
-  } else {
+  } else if (tower.type === 'zone') {
     tower.radius = type.radius;
     tower.dps = type.dps;
   }
   state.towers.push(tower);
 }
 
-// --- Amélioration d'une tour (niveau 2 uniquement, UNE seule fois) ---
+// --- Amélioration d'une tour (niveaux 2 et 3, UNE seule fois) ---
 function tryUpgrade(tower) {
-  if (state.level !== 2) return;      // améliorations réservées au niveau 2
+  if (state.level < 2) return;        // améliorations à partir du niveau 2
   if (tower.level >= 2) return;       // déjà améliorée
   if (state.gold < UPGRADE_COST) return;
   state.gold -= UPGRADE_COST;
@@ -210,13 +354,15 @@ function tryUpgrade(tower) {
   if (tower.type === 'cannon') {
     tower.damage = Math.round(tower.damage * 1.5); // 12 -> 18
     tower.range = Math.round(tower.range * 1.2);   // 110 -> 132
-  } else {
+  } else if (tower.type === 'zone') {
     tower.dps = Math.round(tower.dps * 1.5);       // 9 -> 14
     tower.radius = Math.round(tower.radius * 1.2); // 75 -> 90
+  } else {
+    tower.soldierDamage = 12; // soldats niveau 2 : 8 -> 12 dégâts (et 2 soldats au lieu d'1)
   }
 }
 
-// --- Sélection du type de tour : boutons ou touches 1 / 2 ---
+// --- Sélection du type de tour : boutons ou touches 1 / 2 / 3 ---
 function selectTower(name) {
   state.selectedTower = name;
   document.querySelectorAll('.tower-btn[data-tower]').forEach(b =>
@@ -224,9 +370,11 @@ function selectTower(name) {
 }
 document.getElementById('btn-cannon').addEventListener('click', () => selectTower('cannon'));
 document.getElementById('btn-zone').addEventListener('click', () => selectTower('zone'));
+document.getElementById('btn-soldier').addEventListener('click', () => selectTower('soldier'));
 document.addEventListener('keydown', (e) => {
   if (e.key === '1') selectTower('cannon');
   if (e.key === '2') selectTower('zone');
+  if (e.key === '3') selectTower('soldier');
 });
 
 // --- Vitesse du jeu : x1 -> x2 -> x3 -> x1 ---
@@ -256,17 +404,16 @@ function update(dt) {
   // Gestion des vagues
   if (state.spawnQueue.length === 0 && state.enemies.length === 0) {
     if (state.waveActive) {
-      // La vague en cours est terminée
       state.waveActive = false;
       state.gold += waveBonus(state.wave);
       if (state.wave >= currentWaves().length) {
         state.victory = true;
+        showEndScreen();
         return;
       }
       state.wave++;
       state.betweenWaves = WAVE_DELAY;
     } else {
-      // Pause entre deux vagues (ou avant la première)
       state.betweenWaves -= dt;
       if (state.betweenWaves <= 0) {
         startWave(state.wave);
@@ -302,6 +449,7 @@ function update(dt) {
         if (state.lives <= 0) {
           state.lives = 0;
           state.gameOver = true;
+          showEndScreen();
           return;
         }
         continue;
@@ -312,26 +460,85 @@ function update(dt) {
     }
   }
 
-  // Les monstres attaquent les tours en passant (les tours sont destructibles)
+  // Les monstres attaquent la tour OU le soldat le plus proche à portée
   for (const e of state.enemies) {
-    for (let i = state.towers.length - 1; i >= 0; i--) {
-      const t = state.towers[i];
-      if (Math.hypot(e.x - t.x, e.y - t.y) <= TOWER_ATTACK_RANGE) {
-        t.hp -= e.attack * dt;
-        if (t.hp <= 0) state.towers.splice(i, 1); // tour détruite
+    let target = null;
+    let bestDist = Infinity;
+    const consider = (t) => {
+      const d = Math.hypot(e.x - t.x, e.y - t.y);
+      if (d <= TOWER_ATTACK_RANGE && d < bestDist) { bestDist = d; target = t; }
+    };
+    for (const t of state.towers) {
+      consider(t);
+      for (const s of t.soldiers) consider(s);
+    }
+    if (!target) continue;
+    target.hp -= e.attack * dt;
+    if (target.hp <= 0) {
+      if (target.soldiers) {
+        // la tour est détruite
+        const i = state.towers.indexOf(target);
+        if (i !== -1) state.towers.splice(i, 1);
+      } else {
+        // le soldat est tué
+        for (const t of state.towers) {
+          const i = t.soldiers.indexOf(target);
+          if (i !== -1) { t.soldiers.splice(i, 1); break; }
+        }
       }
     }
   }
 
-  // Tours "zone" (cristal) : dégâts dans le temps sur tous les monstres dans le rayon
+  // Tours à soldats : un soldat apparaît sur le chemin toutes les 10s s'il y a de la place
+  for (const t of state.towers) {
+    if (t.type !== 'soldier') continue;
+    t.soldierTimer -= dt;
+    if (t.soldierTimer <= 0 && t.soldiers.length < t.level) { // niveau 1 : 1 soldat, niveau 2 : 2
+      const spawn = nearestPointOnPath(t.x, t.y);
+      t.soldiers.push({
+        x: spawn.x,
+        y: spawn.y,
+        postX: t.x + 26,
+        postY: t.y + (t.soldiers.length === 0 ? -12 : 12),
+        hp: SOLDIER_HP,
+        maxHp: SOLDIER_HP,
+        damage: t.soldierDamage,
+        range: SOLDIER_RANGE,
+        cooldown: 0,
+      });
+      t.soldierTimer = SOLDIER_INTERVAL;
+    }
+    // Les soldats rejoignent leur poste à côté de la tour, puis tirent à courte portée
+    for (const s of t.soldiers) {
+      const dPost = Math.hypot(s.postX - s.x, s.postY - s.y);
+      if (dPost > 4) {
+        const step = Math.min(80 * dt, dPost);
+        s.x += (s.postX - s.x) / dPost * step;
+        s.y += (s.postY - s.y) / dPost * step;
+      } else {
+        s.cooldown -= dt;
+        if (s.cooldown <= 0) {
+          let best = null;
+          let bd = Infinity;
+          for (const e of state.enemies) {
+            const d = Math.hypot(e.x - s.x, e.y - s.y);
+            if (d <= s.range && d < bd) { best = e; bd = d; }
+          }
+          if (best) {
+            state.projectiles.push({ x: s.x, y: s.y, target: best, damage: s.damage, speed: 300 });
+            s.cooldown = 1;
+          }
+        }
+      }
+    }
+  }
+
+  // Tours "zone" (cristal) : dégâts dans le temps
   for (const t of state.towers) {
     if (t.type !== 'zone') continue;
     for (let i = state.enemies.length - 1; i >= 0; i--) {
       const e = state.enemies[i];
-      if (Math.hypot(e.x - t.x, e.y - t.y) <= t.radius) {
-        e.hp -= t.dps * dt;
-        if (e.hp <= 0) removeEnemy(e);
-      }
+      if (Math.hypot(e.x - t.x, e.y - t.y) <= t.radius) damageEnemy(e, t.dps * dt);
     }
   }
 
@@ -366,9 +573,8 @@ function update(dt) {
     const dist = Math.hypot(dx, dy);
     const step = p.speed * dt;
     if (step >= dist) {
-      p.target.hp -= p.damage;
       state.projectiles.splice(i, 1);
-      if (p.target.hp <= 0) removeEnemy(p.target);
+      damageEnemy(p.target, p.damage);
     } else {
       p.x += (dx / dist) * step;
       p.y += (dy / dist) * step;
@@ -382,15 +588,15 @@ function drawTower(t) {
   if (t.type === 'cannon') {
     // Tour d'archers : corps de château avec créneaux
     ctx.fillStyle = type.color;
-    ctx.fillRect(t.x - 12, t.y - 6, 24, 20);   // corps
-    ctx.fillRect(t.x - 14, t.y - 13, 7, 8);     // créneau gauche
-    ctx.fillRect(t.x - 3.5, t.y - 13, 7, 8);    // créneau centre
-    ctx.fillRect(t.x + 7, t.y - 13, 7, 8);      // créneau droit
+    ctx.fillRect(t.x - 12, t.y - 6, 24, 20);
+    ctx.fillRect(t.x - 14, t.y - 13, 7, 8);
+    ctx.fillRect(t.x - 3.5, t.y - 13, 7, 8);
+    ctx.fillRect(t.x + 7, t.y - 13, 7, 8);
     ctx.fillStyle = '#2c3e50';
-    ctx.fillRect(t.x - 4, t.y + 6, 8, 8);       // porte
+    ctx.fillRect(t.x - 4, t.y + 6, 8, 8); // porte
     ctx.fillStyle = type.core;
-    ctx.fillRect(t.x - 2, t.y - 4, 4, 4);       // fenêtre
-  } else {
+    ctx.fillRect(t.x - 2, t.y - 4, 4, 4); // fenêtre
+  } else if (t.type === 'zone') {
     // Cristal arcanique : losange violet
     ctx.fillStyle = type.color;
     ctx.beginPath();
@@ -408,8 +614,20 @@ function drawTower(t) {
     ctx.lineTo(t.x - 6, t.y);
     ctx.closePath();
     ctx.fill();
+  } else {
+    // Tour à soldats : caserne avec toit
+    ctx.fillStyle = type.color;
+    ctx.fillRect(t.x - 12, t.y - 4, 24, 18); // corps
+    ctx.beginPath();
+    ctx.moveTo(t.x - 14, t.y - 4);
+    ctx.lineTo(t.x, t.y - 16);
+    ctx.lineTo(t.x + 14, t.y - 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = type.core;
+    ctx.fillRect(t.x - 3, t.y + 4, 6, 10); // porte
   }
-  // Anneau doré = améliorée (niveau 2)
+  // Anneau doré = améliorée
   if (t.level >= 2) {
     ctx.strokeStyle = '#ffd24a';
     ctx.lineWidth = 3;
@@ -422,6 +640,23 @@ function drawTower(t) {
   ctx.fillRect(t.x - 14, t.y - 24, 28, 4);
   ctx.fillStyle = t.hp / t.maxHp > 0.3 ? '#2ecc71' : '#e74c3c';
   ctx.fillRect(t.x - 14, t.y - 24, 28 * Math.max(0, t.hp / t.maxHp), 4);
+  // Soldats postés
+  for (const s of t.soldiers) {
+    ctx.fillStyle = '#2980b9';
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#d6eaf8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(s.x + 3, s.y - 3);
+    ctx.lineTo(s.x + 10, s.y - 10); // épée
+    ctx.stroke();
+    ctx.fillStyle = '#222';
+    ctx.fillRect(s.x - 7, s.y - 12, 14, 3);
+    ctx.fillStyle = '#2ecc71';
+    ctx.fillRect(s.x - 7, s.y - 12, 14 * Math.max(0, s.hp / s.maxHp), 3);
+  }
 }
 
 function drawEnemy(e) {
@@ -440,6 +675,25 @@ function drawEnemy(e) {
     ctx.lineTo(e.x - e.radius, e.y + e.radius);
     ctx.closePath();
     ctx.fill();
+  } else if (e.type === 'undead') {
+    // Mort-vivant : cercle violet sombre, yeux blancs en croix
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#d2b4de';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(e.x - 5, e.y - 3); ctx.lineTo(e.x - 1, e.y - 3);
+    ctx.moveTo(e.x - 3, e.y - 5); ctx.lineTo(e.x - 3, e.y - 1);
+    ctx.moveTo(e.x + 1, e.y - 3); ctx.lineTo(e.x + 5, e.y - 3);
+    ctx.moveTo(e.x + 3, e.y - 5); ctx.lineTo(e.x + 3, e.y - 1);
+    ctx.stroke();
+    if (e.revived) { // déjà ressuscité : contour rouge
+      ctx.strokeStyle = '#e74c3c';
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.radius + 3, 0, Math.PI * 2);
+      ctx.stroke();
+    }
   } else {
     // Gobelin : cercle avec deux oreilles pointues
     ctx.beginPath();
@@ -476,6 +730,22 @@ function draw() {
   for (const w of waypoints.slice(1)) ctx.lineTo(w.x, w.y);
   ctx.stroke();
 
+  // Tronçons bloqués (niveau 3) : remblais infranchissables à la construction
+  for (const key of blockedCells) {
+    const [x, y] = key.split(',').map(Number);
+    ctx.fillStyle = '#4d4d4d';
+    ctx.fillRect(x * CELL + 3, y * CELL + 3, CELL - 6, CELL - 6);
+    ctx.strokeStyle = '#222';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x * CELL + 3, y * CELL + 3, CELL - 6, CELL - 6);
+    ctx.beginPath();
+    ctx.moveTo(x * CELL + 8, y * CELL + 8);
+    ctx.lineTo(x * CELL + CELL - 8, y * CELL + CELL - 8);
+    ctx.moveTo(x * CELL + CELL - 8, y * CELL + 8);
+    ctx.lineTo(x * CELL + 8, y * CELL + CELL - 8);
+    ctx.stroke();
+  }
+
   // Zones d'effet des cristaux
   for (const t of state.towers) {
     if (t.type !== 'zone') continue;
@@ -489,7 +759,7 @@ function draw() {
     ctx.setLineDash([]);
   }
 
-  // Tours
+  // Tours + soldats
   for (const t of state.towers) drawTower(t);
 
   // Monstres
@@ -503,17 +773,10 @@ function draw() {
     ctx.fill();
   }
 
-  // Écrans de fin
+  // Écran de fin (le détail + formulaire de score est dans #endmenu)
   if (state.gameOver || state.victory) {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = state.victory ? '#2ecc71' : '#e74c3c';
-    ctx.font = 'bold 48px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText(state.victory ? '🏆 VICTOIRE !' : '💀 GAME OVER', canvas.width / 2, canvas.height / 2);
-    ctx.font = '20px Arial';
-    ctx.fillStyle = '#eee';
-    ctx.fillText('Recharge la page pour rejouer', canvas.width / 2, canvas.height / 2 + 40);
   }
 }
 
