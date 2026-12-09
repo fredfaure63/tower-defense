@@ -50,6 +50,15 @@ h1 {
   background: #4a5d23;
 }
 
+.tower-btn.maxed {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.tower-btn.poor {
+  border-color: #a33;
+}
+
 kbd {
   background: #111;
   border-radius: 3px;

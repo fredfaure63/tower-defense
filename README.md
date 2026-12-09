@@ -20,6 +20,7 @@ python3 -m http.server 8000
 - 🟣 **Zone (60💰)** : crée une zone d'effet qui inflige des **dégâts dans le temps** à tous les ennemis à l'intérieur.
 - Les ennemis suivent le chemin marron. S'ils atteignent la fin, tu perds 1 ❤️ (20 au départ).
 - Tuer un ennemi rapporte de l'or. Termine une vague pour recevoir un bonus d'or.
+- **Limite : 6 tours maximum par type** par partie (compteur affiché sur chaque bouton).
 - **5 vagues** à survivre : ennemis rapides (orange), tanks très robustes (gris, +60💰)... 🏆
 
 ## 📁 Structure

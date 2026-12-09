@@ -43,8 +43,8 @@ const ENEMY_TYPES = {
 
 // --- Types de tours ---
 const TOWER_TYPES = {
-  cannon: { name: 'Cannon', cost: 30, range: 110, damage: 12, fireRate: 0.6, color: '#4a6b8a', core: '#8ab4d6' },
-  zone:   { name: 'Zone',   cost: 60, radius: 75, dps: 9, color: '#8e44ad', core: '#c39bd3' },
+  cannon: { name: 'Cannon', cost: 30, range: 110, damage: 12, fireRate: 0.6, color: '#4a6b8a', core: '#8ab4d6', max: 6 },
+  zone:   { name: 'Zone',   cost: 60, radius: 75, dps: 9, color: '#8e44ad', core: '#c39bd3', max: 6 },
 };
 
 // --- Vagues : chaque vague = groupes d'ennemis à faire apparaître ---
@@ -113,6 +113,9 @@ function placeTower(col, row) {
   if (pathCells.has(key)) return;
   if (state.towers.some(t => t.col === col && t.row === row)) return;
   if (state.gold < type.cost) return;
+  // Limite : maximum `type.max` tours de ce type par partie
+  const placed = state.towers.filter(t => t.type === state.selectedTower).length;
+  if (placed >= type.max) return;
   state.gold -= type.cost;
   state.towers.push({
     col, row,
@@ -346,6 +349,16 @@ function drawHud() {
     msg.textContent = `Vague ${state.wave} dans ${Math.ceil(state.betweenWaves)}s…`;
   else
     msg.textContent = `Ennemis restants : ${state.spawnQueue.length + state.enemies.length}`;
+
+  // Compteurs de tours posées (max par type) + état des boutons
+  for (const name of Object.keys(TOWER_TYPES)) {
+    const type = TOWER_TYPES[name];
+    const placed = state.towers.filter(t => t.type === name).length;
+    document.getElementById('count-' + name).textContent = `${placed}/${type.max}`;
+    const btn = document.getElementById('btn-' + name);
+    btn.classList.toggle('maxed', placed >= type.max);
+    btn.classList.toggle('poor', state.gold < type.cost);
+  }
 }
 
 // --- Boucle principale ---
