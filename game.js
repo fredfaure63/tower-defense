@@ -43,8 +43,8 @@ const state = {
   victory: false,
 };
 
-const TOWER = { cost: 50, range: 110, damage: 12, fireRate: 0.6 }; // tirs par seconde
-const ENEMY = { hp: 40, speed: 55, reward: 15 }; // vitesse en px/s
+const TOWER = { cost: 30, range: 110, damage: 12, fireRate: 0.6 }; // tirs par seconde
+const ENEMY = { hp: 40, speed: 55, reward: 20 }; // vitesse en px/s
 
 // --- Conversion chemin (cases) -> points (pixels, centres des cases) ---
 const waypoints = PATH.map(p => ({ x: p.x * CELL + CELL / 2, y: p.y * CELL + CELL / 2 }));
