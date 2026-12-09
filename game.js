@@ -30,8 +30,8 @@ const LEVELS = [
   {
     name: 'Niveau 2',
     path: [
-      { x: -1, y: 7 }, { x: 6, y: 7 }, { x: 6, y: 2 }, { x: 13, y: 2 },
-      { x: 13, y: 10 }, { x: 4, y: 10 }, { x: 4, y: 14 }, { x: 19, y: 14 },
+      { x: -1, y: 12 }, { x: 18, y: 12 }, { x: 18, y: 4 }, { x: 8, y: 4 },
+      { x: 8, y: 9 }, { x: 3, y: 9 }, { x: 3, y: 1 }, { x: 19, y: 1 },
     ],
     // 7 vagues au niveau 2 : les 5 classiques + 2 vagues finales plus corsées
     waves: [
