@@ -46,9 +46,10 @@ const LEVELS = [
   },
 ];
 
-// Vagues du niveau en cours
+// Vagues du niveau en cours (niveau 1 par défaut avant le choix du niveau)
 function currentWaves() {
-  return LEVELS[state.level - 1].waves;
+  const lvl = LEVELS[state.level - 1] || LEVELS[0];
+  return lvl.waves;
 }
 
 let pathCells = new Set();
@@ -102,6 +103,7 @@ const state = {
   spawnQueue: [],
   spawnTimer: 0,
   betweenWaves: 2,
+  waveActive: false,     // vrai quand une vague est en cours
   selectedTower: 'cannon',
   gameOver: false,
   victory: false,
@@ -120,6 +122,7 @@ function loadLevel(n) {
   state.spawnQueue = [];
   state.spawnTimer = 0;
   state.betweenWaves = 2;
+  state.waveActive = false;
   state.gameOver = false;
   state.victory = false;
   document.getElementById('level').textContent = LEVELS[n - 1].name;
@@ -137,7 +140,7 @@ function startWave(n) {
     for (let i = 0; i < group.count; i++) state.spawnQueue.push(group.type);
   }
   state.spawnTimer = 0;
-  if (n > 1) state.gold += waveBonus(n - 1);
+  state.waveActive = true;
 }
 
 function spawnEnemy(type) {
@@ -234,15 +237,23 @@ function update(dt) {
 
   // Gestion des vagues
   if (state.spawnQueue.length === 0 && state.enemies.length === 0) {
-    if (state.wave > currentWaves().length) {
-      state.victory = true;
-      return;
-    }
-    state.betweenWaves -= dt;
-    if (state.betweenWaves <= 0) {
-      startWave(state.wave);
+    if (state.waveActive) {
+      // La vague en cours est terminée
+      state.waveActive = false;
+      state.gold += waveBonus(state.wave);
+      if (state.wave >= currentWaves().length) {
+        state.victory = true;
+        return;
+      }
       state.wave++;
       state.betweenWaves = WAVE_DELAY;
+    } else {
+      // Pause entre deux vagues (ou avant la première)
+      state.betweenWaves -= dt;
+      if (state.betweenWaves <= 0) {
+        startWave(state.wave);
+        state.betweenWaves = WAVE_DELAY;
+      }
     }
   }
 
