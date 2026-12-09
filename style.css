@@ -59,6 +59,11 @@ h1 {
   border-color: #a33;
 }
 
+.tower-btn.locked {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 kbd {
   background: #111;
   border-radius: 3px;
@@ -145,12 +150,33 @@ canvas {
   font-size: 16px;
 }
 
-#score-list,
-#end-score-list {
+#score-table,
+#end-score-table {
+  border-collapse: collapse;
+  margin: 0 auto;
+}
+
+#score-table th,
+#end-score-table th {
+  font-size: 13px;
+  color: #ffd24a;
+  padding: 2px 10px;
+  border-bottom: 1px solid #4a6b4a;
+}
+
+#score-table td,
+#end-score-table td {
+  vertical-align: top;
+  padding: 4px 10px;
+}
+
+#score-table ol,
+#end-score-table ol {
   margin: 0;
-  padding-left: 24px;
-  font-size: 14px;
+  padding-left: 20px;
+  font-size: 13px;
   text-align: left;
+  min-width: 130px;
 }
 
 #player-name {

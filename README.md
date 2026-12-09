@@ -21,12 +21,12 @@ Thème **médiéval-fantastique** 🏰 : défends le royaume contre gobelins, ch
   - 🌿 **Niveau 1** : le tracé classique, 5 vagues
   - 🗺️ **Niveau 2** : tracé en spirale, **7 vagues** + **tours améliorables** (cliquer sur une tour posée, 40💰, une seule fois, anneau doré)
   - ⚔️ **Niveau 3** : tracé en escalier, **7 vagues**, **20-40% du chemin bloqué aléatoirement** (construction interdite à côté), améliorations autorisées
-- 🏆 **Top 10 des scores** sauvegardé dans le navigateur (localStorage) avec ton nom, affiché dans le menu
+- 🏆 **Top 10 des scores par niveau** (3 colonnes : niveaux 1, 2, 3), sauvegardé dans le navigateur (localStorage) avec ton nom, affiché dans le menu et à la fin de partie
 - **Touche 1 ou 2** (ou les boutons) : choisir la tour, puis **cliquer sur l'herbe** pour la poser.
 - 🏹 **Tour d'archers (30💰)** : tire des flèches sur le monstre le plus avancé à portée.
 - 💜 **Cristal arcanique (60💰)** : zone d'effet infligeant des **dégâts dans le temps** à tous les monstres à l'intérieur.
 - ⏩ **Bouton Vitesse** : accélère le jeu (x1 → x2 → x3), sur tous les niveaux.
-- 🛡️ **Tour à soldats (70💰)** : invoque un soldat toutes les 10s sur le chemin (1 soldat, 2 si améliorée) ; les soldats se postent à côté de la tour et tirent à courte portée. Les monstres attaquent la tour **ou** les soldats.
+- 🛡️ **Tour à soldats (70💰, niveau 3 uniquement)** : invoque un soldat toutes les 10s sur le chemin (1 soldat, 2 si améliorée) ; les soldats se postent à côté de la tour et tirent à courte portée. Les monstres attaquent la tour **ou** les soldats.
 - ⚔️ **Les monstres attaquent les tours en passant** : les tours ont des PV (barre au-dessus) et sont **détruites** à 0 PV — il faut alors les reconstruire.
 - 💀 **Mort-vivant** (niveau 3) : il faut le tuer **2 fois** (il ressuscite avec tous ses PV).
 - Les monstres suivent le chemin de terre. S'ils atteignent la fin, tu perds 1 ❤️ (20 au départ).

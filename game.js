@@ -183,19 +183,25 @@ const state = {
   endShown: false,
 };
 
-// --- Scores (localStorage : persistent entre les sessions) ---
+// --- Scores (localStorage : persistant entre les sessions, un top 10 PAR niveau) ---
 function loadScores() {
-  try { return JSON.parse(localStorage.getItem('td_scores')) || []; } catch (e) { return []; }
+  try {
+    const parsed = JSON.parse(localStorage.getItem('td_scores'));
+    if (parsed && !Array.isArray(parsed)) return parsed;
+  } catch (e) { /* ignore */ }
+  return { 1: [], 2: [], 3: [] };
 }
 function loadPlayerName() {
   try { return localStorage.getItem('td_player_name') || ''; } catch (e) { return ''; }
 }
 function saveScore(name, score, victory) {
-  const scores = loadScores();
-  scores.push({ name, score, level: state.level, victory, date: new Date().toISOString() });
-  scores.sort((a, b) => b.score - a.score);
+  const all = loadScores();
+  const list = all[state.level] || (all[state.level] = []);
+  list.push({ name, score, victory, date: new Date().toISOString() });
+  list.sort((a, b) => b.score - a.score);
+  all[state.level] = list.slice(0, 10); // top 10 du niveau
   try {
-    localStorage.setItem('td_scores', JSON.stringify(scores.slice(0, 10))); // top 10
+    localStorage.setItem('td_scores', JSON.stringify(all));
     localStorage.setItem('td_player_name', name); // nom associé à l'appareil
   } catch (e) { /* stockage indisponible : on ignore */ }
 }
@@ -204,22 +210,26 @@ function computeScore() {
   return cleared * 150 + state.lives * 100 + state.gold + (state.victory ? 500 : 0);
 }
 function renderScores() {
-  const scores = loadScores();
-  for (const listId of ['score-list', 'end-score-list']) {
-    const ol = document.getElementById(listId);
-    if (!ol) continue;
-    ol.innerHTML = '';
-    if (scores.length === 0) {
-      const li = document.createElement('li');
-      li.textContent = 'Aucun score pour le moment';
-      ol.appendChild(li);
-      continue;
+  const all = loadScores();
+  // Deux tableaux (menu + écran de fin), chacun avec 3 colonnes : une liste par niveau
+  for (const prefix of ['score-list-', 'end-score-list-']) {
+    for (let lvl = 1; lvl <= 3; lvl++) {
+      const ol = document.getElementById(prefix + lvl);
+      if (!ol) continue;
+      ol.innerHTML = '';
+      const scores = all[lvl] || [];
+      if (scores.length === 0) {
+        const li = document.createElement('li');
+        li.textContent = '—';
+        ol.appendChild(li);
+        continue;
+      }
+      scores.forEach((s) => {
+        const li = document.createElement('li');
+        li.textContent = `${s.name} — ${s.score} pts${s.victory ? ' 🏆' : ''}`;
+        ol.appendChild(li);
+      });
     }
-    scores.forEach((s) => {
-      const li = document.createElement('li');
-      li.textContent = `${s.name} — ${s.score} pts (niveau ${s.level}${s.victory ? ' 🏆' : ''})`;
-      ol.appendChild(li);
-    });
   }
 }
 
@@ -242,6 +252,7 @@ function loadLevel(n) {
   state.victory = false;
   state.endShown = false;
   computeBlocked();
+  if (n < 3 && state.selectedTower === 'soldier') selectTower('cannon');
   document.getElementById('level').textContent = LEVELS[n - 1].name;
   document.getElementById('btn-speed').textContent = '⏩ Vitesse x1';
   document.getElementById('menu').style.display = 'none';
@@ -308,6 +319,7 @@ function damageEnemy(e, amount) {
 
 function placeTower(col, row) {
   const type = TOWER_TYPES[state.selectedTower];
+  if (state.selectedTower === 'soldier' && state.level !== 3) return; // tour à soldats : niveau 3 uniquement
   const key = col + ',' + row;
   if (pathCells.has(key)) return;
   if (blockedBuildCells.has(key)) return; // tronçon bloqué (niveau 3)
@@ -364,6 +376,7 @@ function tryUpgrade(tower) {
 
 // --- Sélection du type de tour : boutons ou touches 1 / 2 / 3 ---
 function selectTower(name) {
+  if (name === 'soldier' && state.level < 3) return; // tour à soldats : niveau 3 uniquement
   state.selectedTower = name;
   document.querySelectorAll('.tower-btn[data-tower]').forEach(b =>
     b.classList.toggle('selected', b.dataset.tower === name));
@@ -801,6 +814,8 @@ function drawHud() {
     const btn = document.getElementById('btn-' + name);
     btn.classList.toggle('maxed', placed >= type.max);
     btn.classList.toggle('poor', state.gold < type.cost);
+    // Tour à soldats verrouillée hors niveau 3
+    btn.classList.toggle('locked', name === 'soldier' && state.level < 3);
   }
 }
 
