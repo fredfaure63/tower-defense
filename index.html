@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <title>Tower Defense - Itération 1</title>
+  <title>Tower Defense - Itération 2</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -10,11 +10,19 @@
   <div id="hud">
     <span>💰 Or : <strong id="gold">100</strong></span>
     <span>❤️ Vies : <strong id="lives">20</strong></span>
-    <span>🌊 Vague : <strong id="wave">1</strong></span>
+    <span>🌊 Vague : <strong id="wave">1/5</strong></span>
     <span id="message"></span>
   </div>
+  <div id="shop">
+    <button id="btn-cannon" class="tower-btn selected" data-tower="cannon">🔫 Cannon — 30💰 <kbd>1</kbd></button>
+    <button id="btn-zone" class="tower-btn" data-tower="zone">🟣 Zone (dégâts/temps) — 60💰 <kbd>2</kbd></button>
+  </div>
   <canvas id="game" width="800" height="600"></canvas>
-  <p class="help">Clique sur l'herbe pour poser une tour (50💰). Les ennemis suivent le chemin. Survive à la vague !</p>
+  <p class="help">
+    Touche <kbd>1</kbd>/<kbd>2</kbd> (ou boutons) pour choisir la tour, puis clique sur l'herbe pour la poser.
+    La tour 🟣 crée une zone violette qui blesse tous les ennemis qui y entrent, en continu.
+    Survive aux 5 vagues ! 🏆
+  </p>
   <script src="game.js"></script>
 </body>
 </html>

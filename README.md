@@ -1,7 +1,7 @@
 # 🛡️ Tower Defense
 
 Projet d'apprentissage : jeu de tower defense développé de manière itérative.
-Chaque itération se termine par un **jeu jouable**.
+Chaque itération se termine par un **jeu jouable** et un **commit git poussé sur GitHub**.
 
 ## ▶️ Lancer le jeu
 
@@ -13,18 +13,20 @@ python3 -m http.server 8000
 # puis va sur http://localhost:8000
 ```
 
-## 🎮 Comment jouer (itération 1)
+## 🎮 Comment jouer
 
-- Clique sur l'herbe pour poser une tour (50 💰).
-- Les ennemis rouges suivent le chemin marron.
-- Si un ennemi atteint la fin, tu perds 1 ❤️. À 0 ❤️, c'est perdu.
-- Tuer un ennemi rapporte 15 💰. Survive aux 10 ennemis de la vague 1 !
+- **Touche 1 ou 2** (ou les boutons) : choisir le type de tour, puis **cliquer sur l'herbe** pour la poser.
+- 🔫 **Cannon (30💰)** : tire sur l'ennemi le plus avancé à portée.
+- 🟣 **Zone (60💰)** : crée une zone d'effet qui inflige des **dégâts dans le temps** à tous les ennemis à l'intérieur.
+- Les ennemis suivent le chemin marron. S'ils atteignent la fin, tu perds 1 ❤️ (20 au départ).
+- Tuer un ennemi rapporte de l'or. Termine une vague pour recevoir un bonus d'or.
+- **5 vagues** à survivre : ennemis rapides (orange), tanks très robustes (gris, +60💰)... 🏆
 
 ## 📁 Structure
 
 ```
 tower-defense/
-├── index.html   # page du jeu
+├── index.html   # page du jeu + boutique de tours
 ├── style.css    # styles
 ├── game.js      # logique du jeu (canvas)
 └── README.md    # ce fichier
@@ -46,8 +48,9 @@ cat fichier         # afficher un fichier
 ```bash
 git status                    # voir l'état du dépôt
 git add .                     # préparer tous les fichiers
-git add fichier               # préparer un seul fichier
 git commit -m "message"       # enregistrer un commit
+git push                      # envoyer sur GitHub
+git pull                      # récupérer les changements distants
 git log --oneline             # voir l'historique
 git diff                      # voir les changements non commités
 ```
@@ -55,6 +58,6 @@ git diff                      # voir les changements non commités
 ## 🔁 Feuille de route des itérations
 
 - [x] **Itération 1** : jeu jouable, 1 vague, 1 type de tour
-- [ ] Itération 2 : plusieurs vagues, nouveaux ennemis
-- [ ] Itération 3 : plusieurs types de tours, améliorations
-- [ ] Itération 4 : graphismes améliorés, sons, menu
+- [x] **Itération 2** : 5 vagues, 3 types d'ennemis, tour "zone" à dégâts dans le temps
+- [ ] Itération 3 : améliorations/vente des tours, nouveaux types de tours
+- [ ] Itération 4 : graphismes améliorés, sons, menu, sauvegarde du score

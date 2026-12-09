@@ -25,6 +25,38 @@ h1 {
   font-weight: bold;
 }
 
+#shop {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.tower-btn {
+  font-size: 15px;
+  padding: 8px 14px;
+  border: 2px solid #4a6b4a;
+  border-radius: 6px;
+  background: #2a3a2a;
+  color: #eee;
+  cursor: pointer;
+}
+
+.tower-btn:hover {
+  background: #35493a;
+}
+
+.tower-btn.selected {
+  border-color: #ffd24a;
+  background: #4a5d23;
+}
+
+kbd {
+  background: #111;
+  border-radius: 3px;
+  padding: 1px 5px;
+  font-size: 12px;
+}
+
 canvas {
   border: 3px solid #4a6b4a;
   border-radius: 4px;
@@ -35,4 +67,6 @@ canvas {
 .help {
   color: #aac;
   font-size: 14px;
+  max-width: 800px;
+  text-align: center;
 }
