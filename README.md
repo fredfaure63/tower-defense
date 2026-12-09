@@ -17,14 +17,14 @@ python3 -m http.server 8000
 
 - **Choisis un niveau** dans le menu de départ :
   - 🌿 **Niveau 1** : le tracé classique
-  - 🗺️ **Niveau 2** : nouveau tracé + **tours améliorables** (cliquer sur une tour posée, 40💰, une seule fois, anneau doré : dégâts/portée ou zone boostés)
+  - 🗺️ **Niveau 2** : nouveau tracé, **7 vagues** (5 classiques + 2 finales corsées) + **tours améliorables** (cliquer sur une tour posée, 40💰, une seule fois, anneau doré : dégâts/portée ou zone boostés)
 - **Touche 1 ou 2** (ou les boutons) : choisir le type de tour, puis **cliquer sur l'herbe** pour la poser.
 - 🔫 **Cannon (30💰)** : tire sur l'ennemi le plus avancé à portée.
 - 🟣 **Zone (60💰)** : crée une zone d'effet qui inflige des **dégâts dans le temps** à tous les ennemis à l'intérieur.
 - Les ennemis suivent le chemin marron. S'ils atteignent la fin, tu perds 1 ❤️ (20 au départ).
 - Tuer un ennemi rapporte de l'or. Termine une vague pour recevoir un bonus d'or.
 - **Limite : 6 tours maximum par type** par partie (compteur affiché sur chaque bouton).
-- **5 vagues** à survivre : ennemis rapides (orange), tanks très robustes (gris)... 🏆
+- **5 vagues** au niveau 1, **7 vagues** au niveau 2 : ennemis rapides (orange), tanks très robustes (gris)... 🏆
 
 ## 📁 Structure
 

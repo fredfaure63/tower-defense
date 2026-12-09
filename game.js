@@ -19,6 +19,13 @@ const LEVELS = [
       { x: -1, y: 2 }, { x: 17, y: 2 }, { x: 17, y: 7 },
       { x: 2, y: 7 }, { x: 2, y: 12 }, { x: 19, y: 12 },
     ],
+    waves: [
+      [{ type: 'normal', count: 8 }],
+      [{ type: 'normal', count: 10 }, { type: 'fast', count: 4 }],
+      [{ type: 'normal', count: 12 }, { type: 'fast', count: 8 }],
+      [{ type: 'tank', count: 6 }, { type: 'normal', count: 10 }],
+      [{ type: 'tank', count: 8 }, { type: 'fast', count: 10 }, { type: 'normal', count: 10 }],
+    ],
   },
   {
     name: 'Niveau 2',
@@ -26,8 +33,23 @@ const LEVELS = [
       { x: -1, y: 7 }, { x: 6, y: 7 }, { x: 6, y: 2 }, { x: 13, y: 2 },
       { x: 13, y: 10 }, { x: 4, y: 10 }, { x: 4, y: 14 }, { x: 19, y: 14 },
     ],
+    // 7 vagues au niveau 2 : les 5 classiques + 2 vagues finales plus corsées
+    waves: [
+      [{ type: 'normal', count: 8 }],
+      [{ type: 'normal', count: 10 }, { type: 'fast', count: 4 }],
+      [{ type: 'normal', count: 12 }, { type: 'fast', count: 8 }],
+      [{ type: 'tank', count: 6 }, { type: 'normal', count: 10 }],
+      [{ type: 'tank', count: 8 }, { type: 'fast', count: 10 }, { type: 'normal', count: 10 }],
+      [{ type: 'tank', count: 10 }, { type: 'fast', count: 10 }, { type: 'normal', count: 10 }],
+      [{ type: 'tank', count: 12 }, { type: 'fast', count: 12 }, { type: 'normal', count: 15 }],
+    ],
   },
 ];
+
+// Vagues du niveau en cours
+function currentWaves() {
+  return LEVELS[state.level - 1].waves;
+}
 
 let pathCells = new Set();
 let waypoints = [];
@@ -62,15 +84,6 @@ const TOWER_TYPES = {
 };
 
 const UPGRADE_COST = 40; // coût d'une amélioration (niveau 2 uniquement)
-
-// --- Vagues ---
-const WAVES = [
-  [{ type: 'normal', count: 8 }],
-  [{ type: 'normal', count: 10 }, { type: 'fast', count: 4 }],
-  [{ type: 'normal', count: 12 }, { type: 'fast', count: 8 }],
-  [{ type: 'tank', count: 6 }, { type: 'normal', count: 10 }],
-  [{ type: 'tank', count: 8 }, { type: 'fast', count: 10 }, { type: 'normal', count: 10 }],
-];
 
 const SPAWN_INTERVAL = 0.9;
 const WAVE_DELAY = 4;
@@ -120,7 +133,7 @@ computePath(LEVELS[0].path); // affiche le chemin du niveau 1 derrière le menu
 
 function startWave(n) {
   state.spawnQueue = [];
-  for (const group of WAVES[n - 1]) {
+  for (const group of currentWaves()[n - 1]) {
     for (let i = 0; i < group.count; i++) state.spawnQueue.push(group.type);
   }
   state.spawnTimer = 0;
@@ -221,7 +234,7 @@ function update(dt) {
 
   // Gestion des vagues
   if (state.spawnQueue.length === 0 && state.enemies.length === 0) {
-    if (state.wave > WAVES.length) {
+    if (state.wave > currentWaves().length) {
       state.victory = true;
       return;
     }
@@ -411,7 +424,7 @@ function draw() {
 function drawHud() {
   document.getElementById('gold').textContent = state.gold;
   document.getElementById('lives').textContent = state.lives;
-  document.getElementById('wave').textContent = Math.min(state.wave, WAVES.length) + '/' + WAVES.length;
+  document.getElementById('wave').textContent = Math.min(state.wave, currentWaves().length) + '/' + currentWaves().length;
   const msg = document.getElementById('message');
   if (state.gameOver) msg.textContent = '💀 Perdu !';
   else if (state.victory) msg.textContent = '🏆 Toutes les vagues sont vaincues !';
