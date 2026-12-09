@@ -15,16 +15,20 @@ python3 -m http.server 8000
 
 ## 🎮 Comment jouer
 
+Thème **médiéval-fantastique** 🏰 : défends le royaume contre gobelins, chauves-souris et golems !
+
 - **Choisis un niveau** dans le menu de départ :
-  - 🌿 **Niveau 1** : le tracé classique
-  - 🗺️ **Niveau 2** : nouveau tracé, **7 vagues** (5 classiques + 2 finales corsées) + **tours améliorables** (cliquer sur une tour posée, 40💰, une seule fois, anneau doré : dégâts/portée ou zone boostés)
-- **Touche 1 ou 2** (ou les boutons) : choisir le type de tour, puis **cliquer sur l'herbe** pour la poser.
-- 🔫 **Cannon (30💰)** : tire sur l'ennemi le plus avancé à portée.
-- 🟣 **Zone (60💰)** : crée une zone d'effet qui inflige des **dégâts dans le temps** à tous les ennemis à l'intérieur.
-- Les ennemis suivent le chemin marron. S'ils atteignent la fin, tu perds 1 ❤️ (20 au départ).
-- Tuer un ennemi rapporte de l'or. Termine une vague pour recevoir un bonus d'or.
+  - 🌿 **Niveau 1** : le tracé classique, 5 vagues
+  - 🗺️ **Niveau 2** : tracé en spirale, **7 vagues** + **tours améliorables** (cliquer sur une tour posée, 40💰, une seule fois, anneau doré)
+- **Touche 1 ou 2** (ou les boutons) : choisir la tour, puis **cliquer sur l'herbe** pour la poser.
+- 🏹 **Tour d'archers (30💰)** : tire des flèches sur le monstre le plus avancé à portée.
+- 💜 **Cristal arcanique (60💰)** : zone d'effet infligeant des **dégâts dans le temps** à tous les monstres à l'intérieur.
+- ⏩ **Bouton Vitesse** : accélère le jeu (x1 → x2 → x3), sur tous les niveaux.
+- ⚔️ **Les monstres attaquent les tours en passant** : les tours ont des PV (barre au-dessus) et sont **détruites** à 0 PV — il faut alors les reconstruire.
+- Les monstres suivent le chemin de terre. S'ils atteignent la fin, tu perds 1 ❤️ (20 au départ).
+- Tuer un monstre rapporte de l'or. Termine une vague pour recevoir un bonus d'or.
 - **Limite : 6 tours maximum par type** par partie (compteur affiché sur chaque bouton).
-- **5 vagues** au niveau 1, **7 vagues** au niveau 2 : ennemis rapides (orange), tanks très robustes (gris)... 🏆
+- Monstres : 🟢 gobelin (normal), 🟠 chauve-souris (rapide), ⬜ golem (très robuste)... 🏆
 
 ## 📁 Structure
 
@@ -64,5 +68,6 @@ git diff                      # voir les changements non commités
 - [x] **Itération 1** : jeu jouable, 1 vague, 1 type de tour
 - [x] **Itération 2** : 5 vagues, 3 types d'ennemis, tour "zone" à dégâts dans le temps
 - [x] **Itération 3** : 2 niveaux (cartes différentes), améliorations de tours au niveau 2 (1 fois max)
-- [ ] Itération 4 : vente des tours, nouveaux types de tours, sons
-- [ ] Itération 5 : graphismes améliorés, sauvegarde du meilleur score
+- [x] **Itération 4** : vitesse x1/x2/x3, tours destructibles (attaquées par les monstres), thème médiéval-fantastique
+- [ ] Itération 5 : vente des tours, nouveaux types de monstres/tours, sons
+- [ ] Itération 6 : sauvegarde du meilleur score (localStorage)

@@ -2,11 +2,11 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <title>Tower Defense - Itération 3</title>
+  <title>Tower Defense - Itération 4</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>🛡️ Tower Defense</h1>
+  <h1>🏰 Tower Defense — Royaume menacé</h1>
   <div id="hud">
     <span>🗺️ <strong id="level">—</strong></span>
     <span>💰 Or : <strong id="gold">100</strong></span>
@@ -15,21 +15,23 @@
     <span id="message"></span>
   </div>
   <div id="shop">
-    <button id="btn-cannon" class="tower-btn selected" data-tower="cannon">🔫 Cannon — 30💰 (<span id="count-cannon">0/6</span>) <kbd>1</kbd></button>
-    <button id="btn-zone" class="tower-btn" data-tower="zone">🟣 Zone (dégâts/temps) — 60💰 (<span id="count-zone">0/6</span>) <kbd>2</kbd></button>
+    <button id="btn-cannon" class="tower-btn selected" data-tower="cannon">🏹 Tour d'archers — 30💰 (<span id="count-cannon">0/6</span>) <kbd>1</kbd></button>
+    <button id="btn-zone" class="tower-btn" data-tower="zone">💜 Cristal arcanique — 60💰 (<span id="count-zone">0/6</span>) <kbd>2</kbd></button>
+    <button id="btn-speed" class="tower-btn">⏩ Vitesse x1</button>
   </div>
   <canvas id="game" width="800" height="600"></canvas>
   <p class="help">
     Touche <kbd>1</kbd>/<kbd>2</kbd> (ou boutons) pour choisir la tour, puis clique sur l'herbe pour la poser.
-    Au <strong>niveau 2</strong>, clique sur une tour existante pour l'améliorer (40💰, une seule fois, anneau doré).
-    La tour 🟣 crée une zone qui blesse en continu. Survive aux 5 vagues ! 🏆
+    ⚔️ <strong>Les monstres attaquent les tours en passant</strong> : une tour détruite doit être reconstruite !
+    Au <strong>niveau 2</strong>, clique sur une tour pour l'améliorer (40💰, une seule fois, anneau doré).
+    Le bouton <strong>⏩ Vitesse</strong> accélère le jeu (x1 → x2 → x3).
   </p>
 
   <div id="menu">
     <div class="menu-box">
-      <h2>🛡️ Choisis ton niveau</h2>
+      <h2>🏰 Choisis ton niveau</h2>
       <button id="btn-level1" class="level-btn">🌿 Niveau 1 — le classique</button>
-      <button id="btn-level2" class="level-btn">🗺️ Niveau 2 — nouveau tracé<small>✨ tours améliorables (1 fois, 40💰)</small></button>
+      <button id="btn-level2" class="level-btn">🗺️ Niveau 2 — nouveau tracé, 7 vagues<small>✨ tours améliorables (1 fois, 40💰)</small></button>
     </div>
   </div>
 
