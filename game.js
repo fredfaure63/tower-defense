@@ -37,8 +37,8 @@ const waypoints = PATH.map(p => ({ x: p.x * CELL + CELL / 2, y: p.y * CELL + CEL
 // --- Types d'ennemis ---
 const ENEMY_TYPES = {
   normal: { hp: 40,  speed: 55,  reward: 20, radius: 10, color: '#c0392b' }, // rouge
-  fast:   { hp: 25,  speed: 100, reward: 25, radius: 8,  color: '#e67e22' }, // orange, rapide
-  tank:   { hp: 170, speed: 28,  reward: 60, radius: 13, color: '#7f8c8d' }, // gris, très robuste
+  fast:   { hp: 30,  speed: 100, reward: 12, radius: 8,  color: '#e67e22' }, // orange, rapide (+20% PV, gain /2)
+  tank:   { hp: 204, speed: 28,  reward: 30, radius: 13, color: '#7f8c8d' }, // gris, très robuste (+20% PV, gain /2)
 };
 
 // --- Types de tours ---
