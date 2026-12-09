@@ -1,0 +1,38 @@
+body {
+  font-family: Arial, sans-serif;
+  background: #1e2a1e;
+  color: #eee;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  padding: 16px;
+}
+
+h1 {
+  margin: 8px 0;
+}
+
+#hud {
+  display: flex;
+  gap: 24px;
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+
+#message {
+  color: #ffd24a;
+  font-weight: bold;
+}
+
+canvas {
+  border: 3px solid #4a6b4a;
+  border-radius: 4px;
+  cursor: crosshair;
+  background: #3f7a3f;
+}
+
+.help {
+  color: #aac;
+  font-size: 14px;
+}
