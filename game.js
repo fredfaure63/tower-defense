@@ -1,8 +1,7 @@
 // ============================================================
-// Tower Defense — Itération 2
-// 5 vagues, 3 types d'ennemis, 2 types de tours :
-//  - cannon : dégâts directs sur une cible
-//  - zone   : zone d'effet qui inflige des dégâts dans le temps
+// Tower Defense — Itération 3
+//  - 2 niveaux : cartes (chemins) différentes
+//  - Niveau 2 : chaque tour peut être améliorée UNE fois (40 or)
 // ============================================================
 
 const canvas = document.getElementById('game');
@@ -12,33 +11,48 @@ const CELL = 40;                    // taille d'une case en pixels
 const COLS = canvas.width / CELL;   // 20
 const ROWS = canvas.height / CELL;  // 15
 
-// --- Chemin suivi par les ennemis (en coordonnées de cases) ---
-const PATH = [
-  { x: -1, y: 2 }, { x: 17, y: 2 }, { x: 17, y: 7 },
-  { x: 2, y: 7 }, { x: 2, y: 12 }, { x: 19, y: 12 },
+// --- Niveaux : chaque niveau a son propre chemin ---
+const LEVELS = [
+  {
+    name: 'Niveau 1',
+    path: [
+      { x: -1, y: 2 }, { x: 17, y: 2 }, { x: 17, y: 7 },
+      { x: 2, y: 7 }, { x: 2, y: 12 }, { x: 19, y: 12 },
+    ],
+  },
+  {
+    name: 'Niveau 2',
+    path: [
+      { x: -1, y: 7 }, { x: 6, y: 7 }, { x: 6, y: 2 }, { x: 13, y: 2 },
+      { x: 13, y: 10 }, { x: 4, y: 10 }, { x: 4, y: 14 }, { x: 19, y: 14 },
+    ],
+  },
 ];
 
-// Cases occupées par le chemin (pour interdire d'y poser une tour)
-const pathCells = new Set();
-for (let i = 0; i < PATH.length - 1; i++) {
-  let { x, y } = PATH[i];
-  const target = PATH[i + 1];
-  while (x !== target.x || y !== target.y) {
-    pathCells.add(x + ',' + y);
-    x += Math.sign(target.x - x);
-    y += Math.sign(target.y - y);
-  }
-  pathCells.add(target.x + ',' + target.y);
-}
+let pathCells = new Set();
+let waypoints = [];
 
-// Conversion chemin (cases) -> points (pixels, centres des cases)
-const waypoints = PATH.map(p => ({ x: p.x * CELL + CELL / 2, y: p.y * CELL + CELL / 2 }));
+// Recalcule les cases du chemin et les points en pixels pour un niveau
+function computePath(path) {
+  pathCells = new Set();
+  for (let i = 0; i < path.length - 1; i++) {
+    let { x, y } = path[i];
+    const target = path[i + 1];
+    while (x !== target.x || y !== target.y) {
+      pathCells.add(x + ',' + y);
+      x += Math.sign(target.x - x);
+      y += Math.sign(target.y - y);
+    }
+    pathCells.add(target.x + ',' + target.y);
+  }
+  waypoints = path.map(p => ({ x: p.x * CELL + CELL / 2, y: p.y * CELL + CELL / 2 }));
+}
 
 // --- Types d'ennemis ---
 const ENEMY_TYPES = {
   normal: { hp: 40,  speed: 55,  reward: 20, radius: 10, color: '#c0392b' }, // rouge
-  fast:   { hp: 30,  speed: 100, reward: 12, radius: 8,  color: '#e67e22' }, // orange, rapide (+20% PV, gain /2)
-  tank:   { hp: 204, speed: 28,  reward: 30, radius: 13, color: '#7f8c8d' }, // gris, très robuste (+20% PV, gain /2)
+  fast:   { hp: 30,  speed: 100, reward: 12, radius: 8,  color: '#e67e22' }, // orange, rapide
+  tank:   { hp: 204, speed: 28,  reward: 30, radius: 13, color: '#7f8c8d' }, // gris, très robuste
 };
 
 // --- Types de tours ---
@@ -47,7 +61,9 @@ const TOWER_TYPES = {
   zone:   { name: 'Zone',   cost: 60, radius: 75, dps: 9, color: '#8e44ad', core: '#c39bd3', max: 6 },
 };
 
-// --- Vagues : chaque vague = groupes d'ennemis à faire apparaître ---
+const UPGRADE_COST = 40; // coût d'une amélioration (niveau 2 uniquement)
+
+// --- Vagues ---
 const WAVES = [
   [{ type: 'normal', count: 8 }],
   [{ type: 'normal', count: 10 }, { type: 'fast', count: 4 }],
@@ -56,12 +72,14 @@ const WAVES = [
   [{ type: 'tank', count: 8 }, { type: 'fast', count: 10 }, { type: 'normal', count: 10 }],
 ];
 
-const SPAWN_INTERVAL = 0.9;                    // secondes entre deux apparitions
-const WAVE_DELAY = 4;                           // pause entre deux vagues
-const waveBonus = (wave) => 15 + 5 * wave;      // or gagné en terminant une vague
+const SPAWN_INTERVAL = 0.9;
+const WAVE_DELAY = 4;
+const waveBonus = (wave) => 15 + 5 * wave;
 
 // --- État du jeu ---
 const state = {
+  started: false,   // vrai quand un niveau est choisi
+  level: 0,
   gold: 100,
   lives: 20,
   wave: 1,
@@ -70,11 +88,35 @@ const state = {
   projectiles: [],
   spawnQueue: [],
   spawnTimer: 0,
-  betweenWaves: 2,          // délai avant la première vague
+  betweenWaves: 2,
   selectedTower: 'cannon',
   gameOver: false,
   victory: false,
 };
+
+function loadLevel(n) {
+  computePath(LEVELS[n - 1].path);
+  state.started = true;
+  state.level = n;
+  state.gold = 100;
+  state.lives = 20;
+  state.wave = 1;
+  state.towers = [];
+  state.enemies = [];
+  state.projectiles = [];
+  state.spawnQueue = [];
+  state.spawnTimer = 0;
+  state.betweenWaves = 2;
+  state.gameOver = false;
+  state.victory = false;
+  document.getElementById('level').textContent = LEVELS[n - 1].name;
+  document.getElementById('menu').style.display = 'none';
+}
+
+// --- Menu de sélection du niveau ---
+document.getElementById('btn-level1').addEventListener('click', () => loadLevel(1));
+document.getElementById('btn-level2').addEventListener('click', () => loadLevel(2));
+computePath(LEVELS[0].path); // affiche le chemin du niveau 1 derrière le menu
 
 function startWave(n) {
   state.spawnQueue = [];
@@ -82,22 +124,15 @@ function startWave(n) {
     for (let i = 0; i < group.count; i++) state.spawnQueue.push(group.type);
   }
   state.spawnTimer = 0;
-  if (n > 1) state.gold += waveBonus(n - 1); // bonus de fin de vague précédente
+  if (n > 1) state.gold += waveBonus(n - 1);
 }
 
 function spawnEnemy(type) {
   const t = ENEMY_TYPES[type];
   state.enemies.push({
-    x: waypoints[0].x,
-    y: waypoints[0].y,
-    wpIndex: 1,
-    type,
-    hp: t.hp,
-    maxHp: t.hp,
-    speed: t.speed,
-    reward: t.reward,
-    radius: t.radius,
-    color: t.color,
+    x: waypoints[0].x, y: waypoints[0].y, wpIndex: 1,
+    type, hp: t.hp, maxHp: t.hp, speed: t.speed,
+    reward: t.reward, radius: t.radius, color: t.color,
   });
 }
 
@@ -117,13 +152,40 @@ function placeTower(col, row) {
   const placed = state.towers.filter(t => t.type === state.selectedTower).length;
   if (placed >= type.max) return;
   state.gold -= type.cost;
-  state.towers.push({
+  const tower = {
     col, row,
     type: state.selectedTower,
     x: col * CELL + CELL / 2,
     y: row * CELL + CELL / 2,
     cooldown: 0,
-  });
+    level: 1,
+  };
+  // Les stats effectives sont copiées sur la tour (elles pourront être améliorées)
+  if (tower.type === 'cannon') {
+    tower.range = type.range;
+    tower.damage = type.damage;
+    tower.fireRate = type.fireRate;
+  } else {
+    tower.radius = type.radius;
+    tower.dps = type.dps;
+  }
+  state.towers.push(tower);
+}
+
+// --- Amélioration d'une tour (niveau 2 uniquement, UNE seule fois) ---
+function tryUpgrade(tower) {
+  if (state.level !== 2) return;      // améliorations réservées au niveau 2
+  if (tower.level >= 2) return;       // déjà améliorée
+  if (state.gold < UPGRADE_COST) return;
+  state.gold -= UPGRADE_COST;
+  tower.level = 2;
+  if (tower.type === 'cannon') {
+    tower.damage = Math.round(tower.damage * 1.5); // 12 -> 18
+    tower.range = Math.round(tower.range * 1.2);   // 110 -> 132
+  } else {
+    tower.dps = Math.round(tower.dps * 1.5);       // 9 -> 14
+    tower.radius = Math.round(tower.radius * 1.2); // 75 -> 90
+  }
 }
 
 // --- Sélection du type de tour : boutons ou touches 1 / 2 ---
@@ -139,20 +201,25 @@ document.addEventListener('keydown', (e) => {
   if (e.key === '2') selectTower('zone');
 });
 
-// --- Clic sur le canvas : poser la tour sélectionnée ---
+// --- Clic sur le canvas : améliorer une tour existante, ou en poser une nouvelle ---
 canvas.addEventListener('click', (event) => {
-  if (state.gameOver || state.victory) return;
+  if (!state.started || state.gameOver || state.victory) return;
   const rect = canvas.getBoundingClientRect();
   const col = Math.floor((event.clientX - rect.left) / CELL);
   const row = Math.floor((event.clientY - rect.top) / CELL);
+  const existing = state.towers.find(t => t.col === col && t.row === row);
+  if (existing) {
+    tryUpgrade(existing);
+    return;
+  }
   placeTower(col, row);
 });
 
 // --- Mise à jour ---
 function update(dt) {
-  if (state.gameOver || state.victory) return;
+  if (!state.started || state.gameOver || state.victory) return;
 
-  // Gestion des vagues : quand tout est terminé, lancer la suivante (ou victoire)
+  // Gestion des vagues
   if (state.spawnQueue.length === 0 && state.enemies.length === 0) {
     if (state.wave > WAVES.length) {
       state.victory = true;
@@ -188,7 +255,6 @@ function update(dt) {
       e.y = target.y;
       e.wpIndex++;
       if (e.wpIndex >= waypoints.length) {
-        // L'ennemi a traversé : on perd une vie
         state.enemies.splice(i, 1);
         state.lives--;
         if (state.lives <= 0) {
@@ -207,11 +273,10 @@ function update(dt) {
   // Tours "zone" : dégâts dans le temps sur tous les ennemis dans le rayon
   for (const t of state.towers) {
     if (t.type !== 'zone') continue;
-    const type = TOWER_TYPES[t.type];
     for (let i = state.enemies.length - 1; i >= 0; i--) {
       const e = state.enemies[i];
-      if (Math.hypot(e.x - t.x, e.y - t.y) <= type.radius) {
-        e.hp -= type.dps * dt;
+      if (Math.hypot(e.x - t.x, e.y - t.y) <= t.radius) {
+        e.hp -= t.dps * dt;
         if (e.hp <= 0) removeEnemy(e);
       }
     }
@@ -220,20 +285,19 @@ function update(dt) {
   // Tours "cannon" : tir sur l'ennemi le plus avancé à portée
   for (const t of state.towers) {
     if (t.type !== 'cannon') continue;
-    const type = TOWER_TYPES[t.type];
     t.cooldown -= dt;
     if (t.cooldown > 0) continue;
     let best = null;
     let bestProgress = -1;
     for (const e of state.enemies) {
-      if (Math.hypot(e.x - t.x, e.y - t.y) <= type.range && e.wpIndex > bestProgress) {
+      if (Math.hypot(e.x - t.x, e.y - t.y) <= t.range && e.wpIndex > bestProgress) {
         best = e;
         bestProgress = e.wpIndex;
       }
     }
     if (best) {
-      state.projectiles.push({ x: t.x, y: t.y, target: best, damage: type.damage, speed: 300 });
-      t.cooldown = 1 / type.fireRate;
+      state.projectiles.push({ x: t.x, y: t.y, target: best, damage: t.damage, speed: 300 });
+      t.cooldown = 1 / t.fireRate;
     }
   }
 
@@ -241,7 +305,7 @@ function update(dt) {
   for (let i = state.projectiles.length - 1; i >= 0; i--) {
     const p = state.projectiles[i];
     if (!state.enemies.includes(p.target)) {
-      state.projectiles.splice(i, 1); // cible déjà morte
+      state.projectiles.splice(i, 1);
       continue;
     }
     const dx = p.target.x - p.x;
@@ -275,13 +339,12 @@ function draw() {
   for (const w of waypoints.slice(1)) ctx.lineTo(w.x, w.y);
   ctx.stroke();
 
-  // Zones d'effet (drawn sous les tours)
+  // Zones d'effet
   for (const t of state.towers) {
     if (t.type !== 'zone') continue;
-    const type = TOWER_TYPES[t.type];
     ctx.fillStyle = 'rgba(142, 68, 173, 0.25)';
     ctx.beginPath();
-    ctx.arc(t.x, t.y, type.radius, 0, Math.PI * 2);
+    ctx.arc(t.x, t.y, t.radius, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = 'rgba(142, 68, 173, 0.7)';
     ctx.setLineDash([6, 6]);
@@ -289,7 +352,7 @@ function draw() {
     ctx.setLineDash([]);
   }
 
-  // Tours
+  // Tours (anneau doré = améliorée niveau 2)
   for (const t of state.towers) {
     const type = TOWER_TYPES[t.type];
     ctx.fillStyle = type.color;
@@ -300,6 +363,13 @@ function draw() {
     ctx.beginPath();
     ctx.arc(t.x, t.y, 6, 0, Math.PI * 2);
     ctx.fill();
+    if (t.level >= 2) {
+      ctx.strokeStyle = '#ffd24a';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, 17, 0, Math.PI * 2);
+      ctx.stroke();
+    }
   }
 
   // Ennemis
@@ -364,7 +434,7 @@ function drawHud() {
 // --- Boucle principale ---
 let lastTime = performance.now();
 function loop(now) {
-  const dt = Math.min((now - lastTime) / 1000, 0.1); // delta temps en secondes (max 0.1s)
+  const dt = Math.min((now - lastTime) / 1000, 0.1);
   lastTime = now;
   update(dt);
   draw();

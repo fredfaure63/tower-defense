@@ -15,13 +15,16 @@ python3 -m http.server 8000
 
 ## 🎮 Comment jouer
 
+- **Choisis un niveau** dans le menu de départ :
+  - 🌿 **Niveau 1** : le tracé classique
+  - 🗺️ **Niveau 2** : nouveau tracé + **tours améliorables** (cliquer sur une tour posée, 40💰, une seule fois, anneau doré : dégâts/portée ou zone boostés)
 - **Touche 1 ou 2** (ou les boutons) : choisir le type de tour, puis **cliquer sur l'herbe** pour la poser.
 - 🔫 **Cannon (30💰)** : tire sur l'ennemi le plus avancé à portée.
 - 🟣 **Zone (60💰)** : crée une zone d'effet qui inflige des **dégâts dans le temps** à tous les ennemis à l'intérieur.
 - Les ennemis suivent le chemin marron. S'ils atteignent la fin, tu perds 1 ❤️ (20 au départ).
 - Tuer un ennemi rapporte de l'or. Termine une vague pour recevoir un bonus d'or.
 - **Limite : 6 tours maximum par type** par partie (compteur affiché sur chaque bouton).
-- **5 vagues** à survivre : ennemis rapides (orange), tanks très robustes (gris, +60💰)... 🏆
+- **5 vagues** à survivre : ennemis rapides (orange), tanks très robustes (gris)... 🏆
 
 ## 📁 Structure
 
@@ -60,5 +63,6 @@ git diff                      # voir les changements non commités
 
 - [x] **Itération 1** : jeu jouable, 1 vague, 1 type de tour
 - [x] **Itération 2** : 5 vagues, 3 types d'ennemis, tour "zone" à dégâts dans le temps
-- [ ] Itération 3 : améliorations/vente des tours, nouveaux types de tours
-- [ ] Itération 4 : graphismes améliorés, sons, menu, sauvegarde du score
+- [x] **Itération 3** : 2 niveaux (cartes différentes), améliorations de tours au niveau 2 (1 fois max)
+- [ ] Itération 4 : vente des tours, nouveaux types de tours, sons
+- [ ] Itération 5 : graphismes améliorés, sauvegarde du meilleur score
